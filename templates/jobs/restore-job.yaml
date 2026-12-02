@@ -1,0 +1,33 @@
+# Restore Job (cluster b): loads the dump from the host folder into the empty DB
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: restore-__SID__
+  namespace: migrate-__SID__
+spec:
+  backoffLimit: 2                  # retry at most twice on failure
+  template:
+    spec:
+      restartPolicy: Never         # a Job Pod must not restart forever
+      containers:
+        - name: restore
+          image: mysql:8.4         # same image as the DB: client version matches the server
+          envFrom:
+            - secretRef:
+                name: db-credentials-__SID__
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+              test -s /dump/dump.sql || { echo "no dump file found"; exit 1; }
+              mysql -h db-__SID__ -uroot -p"$MYSQL_ROOT_PASSWORD" migrate < /dump/dump.sql
+              echo "restore done"
+          volumeMounts:
+            - name: hostdir
+              mountPath: /dump
+              readOnly: true       # restore only reads the dump; it can never damage it
+      volumes:
+        - name: hostdir
+          hostPath:
+            path: /tmp/migrate-__SID__   # same host folder the dump Job wrote to
+            type: Directory              # must already exist; fail fast if it does not

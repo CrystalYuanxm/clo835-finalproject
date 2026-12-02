@@ -1,0 +1,47 @@
+# App Deployment: 2 replicas of the Flask app, reading the DB via the ClusterIP Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-__SID__
+  namespace: migrate-__SID__
+spec:
+  replicas: 2                          # (1) the project requires 2
+  selector:
+    matchLabels:
+      app: app-__SID__
+  template:
+    metadata:
+      labels:
+        app: app-__SID__
+    spec:
+      containers:
+        - name: web
+          image: crystalyuan/clo835-p6-app:v1                     # (2) the image you just pushed (with its tag)
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DBHOST
+              value: db-__SID__                 # (3) the MySQL Service name
+            - name: STUDENT_ID
+              value: "__SID__"
+            - name: DBUSER               # map Secret key MYSQL_USER -> env DBUSER
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials-__SID__
+                  key: MYSQL_USER
+            - name: DBPWD
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials-__SID__
+                  key: MYSQL_PASSWORD
+            - name: DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials-__SID__
+                  key: MYSQL_DATABASE
+          readinessProbe:                # Ready only when the DB is reachable
+            httpGet:
+              path: /healthz                  # (4) the health route you wrote in app.py
+              port: 8080
+            periodSeconds: 2
+            failureThreshold: 2

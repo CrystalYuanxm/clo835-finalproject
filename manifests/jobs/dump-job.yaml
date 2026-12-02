@@ -1,0 +1,35 @@
+# Dump Job (cluster a): deterministic, PK-ordered dump written to the host via hostPath
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: dump-135959252
+  namespace: migrate-135959252
+spec:
+  backoffLimit: 2                  # retry at most twice on failure
+  template:
+    spec:
+      restartPolicy: Never         # a Job Pod must not restart forever
+      containers:
+        - name: dump
+          image: mysql:8.4         # same image as the DB: mysqldump version matches the server
+          envFrom:
+            - secretRef:
+                name: db-credentials-135959252
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -e
+              mysqldump -h db-135959252 -uroot -p"$MYSQL_ROOT_PASSWORD" \
+                --single-transaction --order-by-primary \
+                --skip-dump-date --skip-comments \
+                migrate > /dump/dump.sql.tmp
+              mv /dump/dump.sql.tmp /dump/dump.sql
+              echo "dump done: $(wc -l < /dump/dump.sql) lines"
+          volumeMounts:
+            - name: hostdir
+              mountPath: /dump     # the script writes /dump/dump.sql
+      volumes:
+        - name: hostdir
+          hostPath:
+            path: /tmp/migrate-135959252   # node folder shared with the EC2 host (kind extraMounts)
+            type: DirectoryOrCreate
