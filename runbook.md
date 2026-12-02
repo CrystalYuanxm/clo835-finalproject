@@ -34,9 +34,10 @@ Verify that cluster b is empty. Expected: all Pods are 1/1 Running, the records 
 
 ## 3. Freeze writes on cluster a
 TODO
-
 ## 4. Run the dump Job
-Job cannot be modified, so we need to delete the old one before restart.dump file in the /tmp/migrate-135959252/dump.sql of the EC2
+
+A completed Job cannot be modified or re-run, so we delete the old one before running it again. `--ignore-not-found` avoids an error on the first run. The dump file is written to /tmp/migrate-135959252/dump.sql on the EC2 host.
+
     kubectl --context kind-a -n migrate-135959252 delete job dump-135959252 --ignore-not-found
     kubectl --context kind-a apply -f manifests/jobs/dump-job.yaml
     kubectl --context kind-a -n migrate-135959252 wait --for=condition=complete job/dump-135959252 --timeout=120s
@@ -47,7 +48,13 @@ Job cannot be modified, so we need to delete the old one before restart.dump fil
 
 
 ## 6. Restore on cluster b and verify
-The rows number of b is the same as a
+
+Expected: the row count of b is the same as a.
+
+    kubectl --context kind-b -n migrate-135959252 delete job restore-135959252 --ignore-not-found
+    kubectl --context kind-b apply -f manifests/jobs/restore-job.yaml
+    kubectl --context kind-b -n migrate-135959252 wait --for=condition=complete job/restore-135959252 --timeout=120s
+    curl http://localhost:30081/
 
 ## 7. Cut over and measure downtime
 TODO
