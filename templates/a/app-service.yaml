@@ -1,0 +1,14 @@
+# NodePort Service: exposes the app on the node's port 30080 (mapped to the EC2 host by kind)
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-__SID__
+  namespace: migrate-__SID__
+spec:
+  type: NodePort                      # not ClusterIP this time
+  selector:
+    app: app-__SID__                    # must match the app Pod label
+  ports:
+    - port: 80                   # Service port inside the cluster
+      targetPort: 8080            # port the Flask app listens on
+      nodePort: 30080              # must match extraPortMappings in kind/cluster-a.yaml
