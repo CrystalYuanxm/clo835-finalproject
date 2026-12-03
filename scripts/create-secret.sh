@@ -10,7 +10,7 @@ CTX="${1:?usage: $0 <context>}"   # context is required, e.g. kind-a
 NS="migrate-${STUDENT_ID}"
 NAME="db-credentials-${STUDENT_ID}"
 
-# Never overwrite: MySQL keeps the password from its first start   ← 新加的
+# Never overwrite: MySQL keeps the password from its first start
 if kubectl --context "$CTX" -n "$NS" get secret "$NAME" >/dev/null 2>&1; then
   echo "Secret ${NAME} already exists in ${CTX}, keeping it"
   exit 0

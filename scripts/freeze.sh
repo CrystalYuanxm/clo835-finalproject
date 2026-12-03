@@ -11,10 +11,18 @@ CTX="kind-a"
 NS="migrate-${STUDENT_ID}"
 APP="app-${STUDENT_ID}"
 DB="deploy/db-${STUDENT_ID}"
-
+# Run one SQL statement in the DB Pod. timeout + retry: kubectl exec can hang
+# after the command finishes; every statement here is safe to repeat.
 run_sql () {
-  kubectl --context "$CTX" -n "$NS" exec "$DB" -- \
-    sh -c "mysql -N -uroot -p\"\$MYSQL_ROOT_PASSWORD\" migrate -e \"$1\" 2>/dev/null"
+  for attempt in 1 2 3; do
+    if timeout 20 kubectl --context "$CTX" -n "$NS" exec "$DB" -- \
+         sh -c "mysql -N -uroot -p\"\$MYSQL_ROOT_PASSWORD\" migrate -e \"$1\" 2>/dev/null"; then
+      return 0
+    fi
+    echo "[freeze] kubectl exec failed or timed out (attempt ${attempt}/3), retrying" >&2
+    sleep 2
+  done
+  return 1
 }
 
 echo "[freeze] $(date -u +%FT%TZ) scaling ${APP} to 0 on ${CTX}"
