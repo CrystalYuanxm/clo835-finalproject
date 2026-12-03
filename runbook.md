@@ -4,7 +4,9 @@ All commands run from the repo root on the EC2 host.
 
 ## 1. Bootstrap cluster a and verify seeding
 
-TODO: bootstrap.sh (phase 6)
+Bootstrap from a clean host (Docker, kind and kubectl only). The script renders the manifests, creates cluster a (and cluster b with --with-b), deploys everything and verifies the seed data. Expected: under 15 minutes; the full log with elapsed time is saved in evidence/.
+
+    ./bootstrap.sh 135959252 --with-b
 
 verify the seed data, to check if there are 500 rows
 

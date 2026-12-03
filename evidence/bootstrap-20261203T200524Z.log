@@ -1,0 +1,92 @@
+[bootstrap +0s] student ID 135959252, with cluster b: yes
+[bootstrap +0s] checking tools
+[bootstrap +0s] rendering manifests
+Rendered manifests for STUDENT_ID=135959252
+[bootstrap +0s] preparing shared host folder /tmp/migrate-135959252
+No kind clusters found.
+[bootstrap +0s] creating kind cluster a
+Creating cluster "a" ...
+ • Ensuring node image (kindest/node:v1.31.0) 🖼  ...
+ ✓ Ensuring node image (kindest/node:v1.31.0) 🖼
+ • Preparing nodes 📦   ...
+ ✓ Preparing nodes 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+Set kubectl context to "kind-a"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-a
+
+Have a nice day! 👋
+[bootstrap +30s] deploying manifests/a to kind-a
+namespace/migrate-135959252 created
+secret/db-credentials-135959252 created
+Secret db-credentials-135959252 created in kind-a/migrate-135959252
+namespace/migrate-135959252 unchanged
+deployment.apps/app-135959252 created
+service/app-135959252 created
+deployment.apps/db-135959252 created
+configmap/db-init-135959252 created
+persistentvolumeclaim/db-data-135959252 created
+service/db-135959252 created
+[bootstrap +31s] waiting for MySQL on kind-a (first start runs the init SQL)
+Waiting for deployment spec update to be observed...
+Waiting for deployment spec update to be observed...
+Waiting for deployment "db-135959252" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "db-135959252" rollout to finish: 0 of 1 updated replicas are available...
+deployment "db-135959252" successfully rolled out
+[bootstrap +99s] waiting for the app on kind-a
+Waiting for deployment "app-135959252" rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment "app-135959252" rollout to finish: 1 of 2 updated replicas are available...
+deployment "app-135959252" successfully rolled out
+[bootstrap +101s] creating kind cluster b
+Creating cluster "b" ...
+ • Ensuring node image (kindest/node:v1.31.0) 🖼  ...
+ ✓ Ensuring node image (kindest/node:v1.31.0) 🖼
+ • Preparing nodes 📦   ...
+ ✓ Preparing nodes 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+Set kubectl context to "kind-b"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-b
+
+Not sure what to do next? 😅  Check out https://kind.sigs.k8s.io/docs/user/quick-start/
+[bootstrap +142s] deploying manifests/b to kind-b
+namespace/migrate-135959252 created
+secret/db-credentials-135959252 created
+Secret db-credentials-135959252 created in kind-b/migrate-135959252
+namespace/migrate-135959252 unchanged
+deployment.apps/app-135959252 created
+service/app-135959252 created
+deployment.apps/db-135959252 created
+configmap/db-init-135959252 created
+persistentvolumeclaim/db-data-135959252 created
+service/db-135959252 created
+[bootstrap +145s] waiting for MySQL on kind-b (first start runs the init SQL)
+Waiting for deployment "db-135959252" rollout to finish: 0 of 1 updated replicas are available...
+deployment "db-135959252" successfully rolled out
+[bootstrap +231s] waiting for the app on kind-b
+Waiting for deployment "app-135959252" rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment "app-135959252" rollout to finish: 1 of 2 updated replicas are available...
+deployment "app-135959252" successfully rolled out
+[bootstrap +232s] verifying seeding and the app on cluster a
+context:              kind-a
+rows:                 500
+rows with student ID: 500
+sha256:               788abd7c81d5703fce78674a4c6efb239406a0d4d2cddc83053145f910ffad84
+<h1>CLO835 Project 6 - 135959252</h1><p>records: 500</p>
+[bootstrap +234s] done in 234 seconds (log: evidence/bootstrap-20261203T200524Z.log)
