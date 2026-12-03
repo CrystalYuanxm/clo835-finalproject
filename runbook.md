@@ -33,7 +33,17 @@ Verify that cluster b is empty. Expected: all Pods are 1/1 Running, the records 
     curl http://localhost:30081/
 
 ## 3. Freeze writes on cluster a
-TODO
+
+freeze.sh scales the app on cluster a to 0 replicas and sets MySQL to super_read_only, so nobody can write anymore, including root and scripts that connect to the database directly. Expected: the deployment shows 0/0 and the script ends with "OK: no writers remain".
+
+    ./scripts/freeze.sh
+    kubectl --context kind-a -n migrate-135959252 get deploy app-135959252
+
+Optional proof that the freeze works: an insert as root is rejected with ERROR 1290.
+
+    kubectl --context kind-a -n migrate-135959252 exec deploy/db-135959252 -- \
+      sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" migrate -e "INSERT INTO records (payload) VALUES (\"should-fail\")"'
+
 ## 4. Run the dump Job
 
 A completed Job cannot be modified or re-run, so we delete the old one before running it again. `--ignore-not-found` avoids an error on the first run. The dump file is written to /tmp/migrate-135959252/dump.sql on the EC2 host.
@@ -61,8 +71,30 @@ Expected: the row count of b is the same as a.
     kubectl --context kind-b -n migrate-135959252 wait --for=condition=complete job/restore-135959252 --timeout=120s
     curl http://localhost:30081/
     ./scripts/verify.sh kind-b
+
+Check the instructor's marker rows on b (replace MARKER with the string the instructor gives):
+
+    kubectl --context kind-b -n migrate-135959252 exec deploy/db-135959252 -- \
+      sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" migrate -e "SELECT * FROM records WHERE payload LIKE \"%MARKER%\";"'
+
 ## 7. Cut over and measure downtime
-TODO
+
+probe.sh sends one request per second and logs a timestamped OK or FAIL line. Start it in a second terminal before the freeze:
+
+    ./scripts/probe.sh http://localhost:30080/
+
+After the restore and `./scripts/verify.sh kind-b` match cluster a, switch traffic to b. unfreeze-b.sh first checks that the app on b serves the page, then points the probe at b (port 30081):
+
+    ./scripts/unfreeze-b.sh
+
+Stop the probe with Ctrl+C and read the downtime. Downtime = time from the first FAIL to the last FAIL, and it must be under 10 minutes.
+
+    grep FAIL evidence/probe.log | sed -n '1p;$p'
+    grep -c FAIL evidence/probe.log
 
 ## 8. Roll back if the restore fails
-TODO
+
+If the restore fails or the checksums of a and b do not match, do not run unfreeze-b.sh and abandon the cutover. unfreeze-a.sh turns off read-only mode on cluster a and scales the app back to 2 replicas. The probe still points at a, so it shows OK again. Expected: the page shows the original row count.
+
+    ./scripts/unfreeze-a.sh
+    curl http://localhost:30080/
