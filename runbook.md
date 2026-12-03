@@ -46,6 +46,11 @@ A completed Job cannot be modified or re-run, so we delete the old one before ru
 
 ## 5. Compute and record the checksum
 
+Calculate the SHA256 of the dump file, then run verify.sh on both sides. Expected: all SHA256 values are the same, and the row counts of a and b are the same.
+
+    sha256sum /tmp/migrate-135959252/dump.sql
+    ./scripts/verify.sh kind-a
+    ./scripts/verify.sh kind-b
 
 ## 6. Restore on cluster b and verify
 
@@ -55,7 +60,7 @@ Expected: the row count of b is the same as a.
     kubectl --context kind-b apply -f manifests/jobs/restore-job.yaml
     kubectl --context kind-b -n migrate-135959252 wait --for=condition=complete job/restore-135959252 --timeout=120s
     curl http://localhost:30081/
-
+    ./scripts/verify.sh kind-b
 ## 7. Cut over and measure downtime
 TODO
 
