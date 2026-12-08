@@ -6,6 +6,8 @@ A seeded MySQL database with a small Flask web app runs on kind cluster **a**. T
 
 ![App page on cluster a](docs/app-page.png)
 
+![Architecture](docs/architecture.png)
+
 ## Architecture
 
 ```

@@ -100,3 +100,31 @@ If the restore fails or the checksums of a and b do not match, do not run unfree
 
     ./scripts/unfreeze-a.sh
     curl http://localhost:30080/
+
+## 9. Break and repair: delete the MySQL Pod on cluster a
+
+Do this before the migration starts. First record the row count and a data-only checksum (--no-create-info dumps only the rows, not the CREATE TABLE line).
+
+    ./scripts/verify.sh kind-a
+    kubectl --context kind-a -n migrate-135959252 exec deploy/db-135959252 -- \
+      sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --no-create-info --single-transaction --order-by-primary --skip-dump-date --skip-comments migrate 2>/dev/null' | sha256sum
+    kubectl --context kind-a -n migrate-135959252 get pods -o wide
+
+Break: delete the MySQL Pod. Expected: the Deployment creates a new Pod; while MySQL is down, /healthz returns 503 and the app Pods become 0/1 (NotReady), so the Service stops sending them traffic.
+
+    kubectl --context kind-a -n migrate-135959252 delete pod -l app=db-135959252
+    kubectl --context kind-a -n migrate-135959252 get pods
+    curl -s -o /dev/null -w "%{http_code}\n" http://localhost:30080/healthz
+
+Diagnose: look at the Pod status and the events of the new MySQL Pod.
+
+    kubectl --context kind-a -n migrate-135959252 describe pod -l app=db-135959252 | tail -15
+
+Repair and verify: wait for MySQL and the app to be ready again. Expected: the new Pod reuses the PVC db-data-135959252, so the row count and the data-only checksum are the same as before. The full SHA256 from verify.sh can change, because a restart recalculates AUTO_INCREMENT in the CREATE TABLE line; the rows themselves do not change.
+
+    kubectl --context kind-a -n migrate-135959252 rollout status deploy/db-135959252 --timeout=180s
+    kubectl --context kind-a -n migrate-135959252 rollout status deploy/app-135959252 --timeout=120s
+    curl http://localhost:30080/
+    ./scripts/verify.sh kind-a
+    kubectl --context kind-a -n migrate-135959252 exec deploy/db-135959252 -- \
+      sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --no-create-info --single-transaction --order-by-primary --skip-dump-date --skip-comments migrate 2>/dev/null' | sha256sum
