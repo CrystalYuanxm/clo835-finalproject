@@ -56,7 +56,14 @@ Repair and verify: wait until MySQL and the app are ready again. Expected: the n
 
 ## 3. Instructor inserts marker rows, then start the probe
 
-The instructor runs the insert script against cluster a and gives the marker string (MARKER below).
+Do this after section 2 and before the freeze in section 5: after the freeze, MySQL is read-only and every insert is rejected.
+
+In the demo, the instructor runs the insert script against cluster a and gives the marker string (MARKER in section 7). Write it down.
+
+For a rehearsal, simulate the instructor with 6 marker rows (TWIST-PRACTICE-1 to 6):
+
+    kubectl --context kind-a -n migrate-135959252 exec deploy/db-135959252 -- \
+      sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" migrate -e "INSERT INTO records (payload) WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM s WHERE n<6) SELECT CONCAT(\"TWIST-PRACTICE-\", n) FROM s;" 2>/dev/null'
 
 In terminal 2, start the probe. It sends one request per second and writes a timestamped OK or FAIL line to evidence/probe.log. Expected: one OK line per second.
 
